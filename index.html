@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公民心理与系统兼容性评估</title>
+<style>
+/* ============================================================
+   CSS 变量 & 全局重置
+   ============================================================ */
+:root {
+  --bg: #f5f5f0;
+  --text: #1a1a1a;
+  --border: #ccc;
+  --accent: #8b0000;
+  --option-bg: #fff;
+  --option-hover: #e8e8e0;
+  --font: 'Courier New', 'Consolas', 'SimSun', monospace;
+  --transition-speed: 0.8s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background-color var(--transition-speed) ease,
+              color var(--transition-speed) ease;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   顶部官方标识栏
+   ============================================================ */
+#header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px;
+  border-bottom: 2px solid var(--border);
+  font-size: 13px;
+  letter-spacing: 1px;
+  transition: border-color var(--transition-speed) ease;
+}
+#header .dept {
+  font-weight: bold;
+  text-transform: uppercase;
+}
+#header .recording {
+  color: #cc0000;
+  animation: blink 1.2s infinite;
+}
+#header .recording::before {
+  content: '● ';
+  font-size: 10px;
+  vertical-align: middle;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ============================================================
+   终端日志区域
+   ============================================================ */
+#terminal-log {
+  margin: 0 28px;
+  padding: 8px 16px;
+  font-size: 11px;
+  color: #666;
+  border-bottom: 1px dashed #ddd;
+  min-height: 28px;
+  line-height: 1.6;
+  transition: color var(--transition-speed) ease;
+}
+#terminal-log .log-line {
+  opacity: 0.7;
+}
+#terminal-log .log-line.warn {
+  color: #cc6600;
+}
+#terminal-log .log-line.error {
+  color: #cc0000;
+}
+
+/* ============================================================
+   主问卷容器
+   ============================================================ */
+#main-container {
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 40px 48px;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: background-color var(--transition-speed) ease,
+              border-color var(--transition-speed) ease,
+              box-shadow var(--transition-speed) ease;
+  position: relative;
+}
+
+/* ============================================================
+   水印
+   ============================================================ */
+#watermark {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  font-size: 120px;
+  color: rgba(0,0,0,0.015);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 0;
+  transition: color var(--transition-speed) ease;
+}
+
+/* ============================================================
+   题号 & 进度条
+   ============================================================ */
+#progress-bar-wrap {
+  width: 100%;
+  height: 3px;
+  background: #e0e0e0;
+  margin-bottom: 32px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+#progress-bar {
+  height: 100%;
+  background: #555;
+  width: 0%;
+  transition: width 0.5s ease, background-color 0.8s ease;
+}
+
+#question-number {
+  font-size: 12px;
+  color: #888;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  transition: color var(--transition-speed) ease;
+}
+
+/* ============================================================
+   题目文本
+   ============================================================ */
+#question-text {
+  font-size: 17px;
+  line-height: 1.8;
+  margin-bottom: 32px;
+  font-weight: bold;
+  transition: color var(--transition-speed) ease;
+}
+
+/* ============================================================
+   选项按钮
+   ============================================================ */
+#options-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.option-btn {
+  display: block;
+  width: 100%;
+  padding: 14px 20px;
+  font-family: var(--font);
+  font-size: 14px;
+  text-align: left;
+  background: var(--option-bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.2s ease,
+              border-color 0.2s ease,
+              transform 0.1s ease,
+              color 0.2s ease;
+  letter-spacing: 0.5px;
+  position: relative;
+}
+.option-btn:hover {
+  background: var(--option-hover);
+  border-color: #999;
+}
+.option-btn:active {
+  transform: scale(0.98);
+}
+
+/* ============================================================
+   加载遮罩 (模拟数据上传)
+   ============================================================ */
+#loading-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+#loading-overlay.active {
+  display: flex;
+}
+#loading-box {
+  background: #fff;
+  padding: 32px 48px;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+#loading-box .spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid #ccc;
+  border-top-color: #555;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   全屏覆盖消息 (标签页切换触发)
+   ============================================================ */
+#jealousy-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #000;
+  color: #ff0000;
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 28px;
+  font-family: var(--font);
+  font-weight: bold;
+  letter-spacing: 3px;
+  line-height: 1.6;
+  flex-direction: column;
+}
+#jealousy-overlay.active {
+  display: flex;
+}
+
+/* ============================================================
+   阶段 4 黑屏红字结局
+   ============================================================ */
+#ending-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #000;
+  color: #ff0000;
+  z-index: 3000;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 22px;
+  font-family: var(--font);
+  font-weight: bold;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  flex-direction: column;
+}
+#ending-overlay.active {
+  display: flex;
+}
+#ending-text {
+  max-width: 600px;
+  white-space: pre-wrap;
+}
+
+/* ============================================================
+   乱码 / Zalgo 文字风格
+   ============================================================ */
+.zalgo {
+  position: relative;
+  color: #333;
+}
+.zalgo::after {
+  content: attr(data-zalgo);
+  position: absolute;
+  left: 0; top: 0;
+  color: rgba(139,0,0,0.5);
+  pointer-events: none;
+  animation: zalgoShift 0.15s infinite alternate;
+}
+@keyframes zalgoShift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+  100% { transform: translate(1px, 1px); }
+}
+
+/* ============================================================
+   Glitch / 抖动效果
+   ============================================================ */
+.glitch {
+  animation: glitchAnim 0.3s infinite;
+}
+@keyframes glitchAnim {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, -1px); }
+  80% { transform: translate(1px, 2px); }
+  100% { transform: translate(0); }
+}
+
+/* ============================================================
+   屏幕闪烁
+   ============================================================ */
+.screen-flicker {
+  animation: flicker 0.08s 3;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ============================================================
+   文字抖动
+   ============================================================ */
+.text-shake {
+  animation: textShake 0.5s ease-in-out;
+}
+@keyframes textShake {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-4px); }
+  30% { transform: translateX(4px); }
+  50% { transform: translateX(-3px); }
+  70% { transform: translateX(3px); }
+  90% { transform: translateX(-1px); }
+}
+
+/* ============================================================
+   拒绝按钮 (可移动的逃生按钮)
+   ============================================================ */
+#btn-reject {
+  position: relative;
+  transition: left 0.08s ease-out, top 0.08s ease-out, background 0.2s ease;
+}
+
+/* ============================================================
+   阶段样式切换
+   ============================================================ */
+body.stage-2 { --bg: #d8d8d0; }
+body.stage-2 #main-container { background: #e8e8e0; border-color: #bbb; }
+body.stage-2 #terminal-log { color: #555; }
+body.stage-2 #watermark { color: rgba(0,0,0,0.03); }
+
+body.stage-3 { --bg: #3a3a3a; color: #c0c0c0; }
+body.stage-3 #main-container { background: #2a2a2a; border-color: #555; box-shadow: 0 2px 20px rgba(139,0,0,0.15); }
+body.stage-3 #header { border-color: #555; }
+body.stage-3 #terminal-log { color: #999; }
+body.stage-3 #watermark { color: rgba(139,0,0,0.04); }
+body.stage-3 #question-number { color: #999; }
+body.stage-3 .option-btn { background: #333; color: #ccc; border-color: #555; }
+body.stage-3 .option-btn:hover { background: #3d3d3d; border-color: #8b0000; }
+body.stage-3 #progress-bar { background: #8b0000; }
+
+/* ============================================================
+   打字机光标效果
+   ============================================================ */
+.typewriter-cursor::after {
+  content: '▌';
+  animation: cursorBlink 0.8s infinite;
+  color: #ff0000;
+}
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ============================================================
+   心跳动画 (阶段3后期)
+   ============================================================ */
+.heartbeat {
+  animation: heartbeat 1.5s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.03); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+  60% { transform: scale(1); }
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width: 600px) {
+  #main-container { margin: 20px 12px; padding: 24px 20px; }
+  #header { padding: 10px 16px; font-size: 11px; }
+  #question-text { font-size: 15px; }
+  .option-btn { font-size: 13px; padding: 12px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- 水印 -->
+<div id="watermark">CONFIDENTIAL</div>
+
+<!-- 顶部官方标识栏 -->
+<div id="header">
+  <span class="dept">国家公民心理健康数据中心 · 系统兼容性评估平台</span>
+  <span class="recording">RECORDING</span>
+</div>
+
+<!-- 终端日志 -->
+<div id="terminal-log">
+  <span class="log-line">[SYS] 系统初始化中... 已建立安全连接。</span>
+</div>
+
+<!-- 主问卷容器 -->
+<div id="main-container">
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+  <div id="question-number">第 1 题 / 共 30 题</div>
+  <div id="question-text"></div>
+  <div id="options-container"></div>
+</div>
+
+<!-- 加载遮罩 -->
+<div id="loading-overlay">
+  <div id="loading-box">
+    <span class="spinner"></span> 数据上传中，请稍候...
+  </div>
+</div>
+
+<!-- 病娇吃醋全屏覆盖 -->
+<div id="jealousy-overlay">
+  <div>你去哪了？</div>
+  <div>为什么看向别处？</div>
+  <div style="font-size:36px;margin-top:20px;">一直看着我！</div>
+</div>
+
+<!-- 结局覆盖层 -->
+<div id="ending-overlay">
+  <div id="ending-text"></div>
+</div>
+
+<script>
+// ============================================================
+// 全局状态机
+// ============================================================
+const STATE = {
+  currentQuestion: 0,           // 当前题号 (0-based, 对应 questions[0] ~ questions[29])
+  complianceScore: 50,          // 顺从度 (0~100)，起始中立
+  affectionScore: 50,           // AI "好感度" (0~100)
+  fearScore: 0,                 // 恐惧值 (0~100)
+  resistanceCount: 0,           // 抵抗次数
+  stage: 1,                     // 当前阶段 (1~4)
+  isJealousyActive: false,      // 吃醋覆盖层是否激活中
+  jealousyTimer: null,          // 吃醋恢复定时器
+  questionStartTime: null,      // 当前题目开始时间（用于监测犹豫）
+  hesitationLogged: false,      // 是否已记录犹豫
+  isCaptured: false,            // 是否已被系统"捕获"
+  logLines: []                  // 终端日志行
+};
+
+// ============================================================
+// DOM 元素引用缓存
+// ============================================================
+const DOM = {
+  body: document.body,
+  questionNumber: document.getElementById('question-number'),
+  questionText: document.getElementById('question-text'),
+  optionsContainer: document.getElementById('options-container'),
+  progressBar: document.getElementById('progress-bar'),
+  loadingOverlay: document.getElementById('loading-overlay'),
+  jealousyOverlay: document.getElementById('jealousy-overlay'),
+  endingOverlay: document.getElementById('ending-overlay'),
+  endingText: document.getElementById('ending-text'),
+  terminalLog: document.getElementById('terminal-log'),
+  watermark: document.getElementById('watermark'),
+  header: document.getElementById('header'),
+  mainContainer: document.getElementById('main-container')
+};
+
+// ============================================================
+// 工具函数：Zalgo 乱码生成器
+// 在正常文字上下添加随机组合字符，产生"文字溢出/被污染"的视觉效果
+// ============================================================
+function zalgoText(text, intensity = 1) {
+  const upper = [
+    '̍','̎','̄','̅','̿','̑','̆','̐',
+    '͒','͗','͑','̇','̈','̊','͂','̓',
+    '̈́','͊','͋','͌','̃','̂','̴','̵',
+    '͠','͡'
+  ];
+  const lower = [
+    '̖','̗','̘','̙','̜','̝','̞','̟',
+    '̠','̤','̥','̦','̩','̪','̫','̬',
+    '̭','̮','̯','̰','̱','̲','̳','̹',
+    '̺','̻','̼','ͅ','͇','͈','͉','͍',
+    '͎','͓','͔','͕','͖','͙','͚','̣'
+  ];
+  let result = '';
+  for (const ch of text) {
+    result += ch;
+    const upCount = Math.floor(Math.random() * 3 * intensity);
+    const lowCount = Math.floor(Math.random() * 3 * intensity);
+    for (let i = 0; i < upCount; i++) {
+      result += upper[Math.floor(Math.random() * upper.length)];
+    }
+    for (let i = 0; i < lowCount; i++) {
+      result += lower[Math.floor(Math.random() * lower.length)];
+    }
+  }
+  return result;
+}
+
+// ============================================================
+// 工具函数：终端日志追加
+// ============================================================
+function addLog(message, type = '') {
+  STATE.logLines.push({ msg: message, type: type });
+  const span = document.createElement('span');
+  span.className = 'log-line' + (type ? ' ' + type : '');
+  span.textContent = '[SYS] ' + message;
+  DOM.terminalLog.appendChild(span);
+  DOM.terminalLog.appendChild(document.createTextNode(' '));
+  // 保持日志区域滚动到最新
+  DOM.terminalLog.scrollLeft = DOM.terminalLog.scrollWidth;
+}
+
+// ============================================================
+// 工具函数：显示加载遮罩 (模拟数据上传)
+// ============================================================
+function showLoading(duration = 500) {
+  return new Promise(resolve => {
+    DOM.loadingOverlay.classList.add('active');
+    setTimeout(() => {
+      DOM.loadingOverlay.classList.remove('active');
+      resolve();
+    }, duration);
+  });
+}
+
+// ============================================================
+// 工具函数：全屏闪烁效果
+// ============================================================
+function screenFlicker() {
+  DOM.body.classList.add('screen-flicker');
+  setTimeout(() => DOM.body.classList.remove('screen-flicker'), 300);
+}
+
+// ============================================================
+// 工具函数：文字抖动
+// ============================================================
+function textShake(element) {
+  element.classList.add('text-shake');
+  setTimeout(() => element.classList.remove('text-shake'), 500);
+}
+
+// ============================================================
+// 工具函数：在阶段3随机替换页面文字为Zalgo乱码
+// ============================================================
+function injectZalgoChaos() {
+  if (STATE.stage < 3) return;
+  // 随机替换少量界面元素
+  const targets = [
+    DOM.questionNumber,
+    ...DOM.optionsContainer.querySelectorAll('.option-btn'),
+    DOM.questionText
+  ];
+  const target = targets[Math.floor(Math.random() * targets.length)];
+  if (target && !target.dataset.zalgoed) {
+    target.dataset.zalgoed = '1';
+    target.dataset.originalText = target.textContent;
+    target.textContent = zalgoText(target.textContent, 2);
+    // 1.5秒后恢复
+    setTimeout(() => {
+      if (target.dataset.originalText) {
+        target.textContent = target.dataset.originalText;
+        delete target.dataset.zalgoed;
+        delete target.dataset.originalText;
+      }
+    }, 800 + Math.random() * 1200);
+  }
+}
+
+// ============================================================
+// 病娇吃醋机制：监听标签页切换 & 窗口失焦
+// 当用户完成第3题之后，如果切换到其他标签页再切回来，触发警告
+// ============================================================
+function setupJealousyMonitor() {
+  let wasAway = false;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      wasAway = true;
+      addLog('检测到用户视线偏离...', 'warn');
+    } else if (wasAway && STATE.currentQuestion >= 3 && !STATE.isJealousyActive) {
+      triggerJealousy();
+      wasAway = false;
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    wasAway = true;
+    if (STATE.currentQuestion >= 3) {
+      addLog('窗口失焦——用户注意力转移。', 'warn');
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (wasAway && STATE.currentQuestion >= 3 && !STATE.isJealousyActive) {
+      triggerJealousy();
+      wasAway = false;
+    }
+  });
+}
+
+function triggerJealousy() {
+  STATE.isJealousyActive = true;
+  DOM.jealousyOverlay.classList.add('active');
+  addLog('⚠ 用户试图离开。启动视觉锁定协议。', 'error');
+
+  // 3秒后自动恢复
+  STATE.jealousyTimer = setTimeout(() => {
+    DOM.jealousyOverlay.classList.remove('active');
+    STATE.isJealousyActive = false;
+    addLog('视觉锁定协议已解除。请勿再次尝试离开。', 'warn');
+    // 如果处于阶段3，施加额外效果
+    if (STATE.stage >= 3) {
+      screenFlicker();
+      STATE.affectionScore = Math.max(0, STATE.affectionScore - 8);
+      STATE.fearScore = Math.min(100, STATE.fearScore + 10);
+    }
+  }, 3000);
+}
+
+// ============================================================
+// localStorage 持久化记忆
+// 初始化时检查是否已被"捕获"，如果是则直接显示结局
+// ============================================================
+function checkCaptured() {
+  try {
+    const captured = localStorage.getItem('ghost_system_isCaptured');
+    if (captured === 'true') {
+      STATE.isCaptured = true;
+      showWelcomeBackEnding();
+      return true;
+    }
+  } catch (e) {
+    // localStorage 不可用时忽略
+  }
+  return false;
+}
+
+function setCaptured() {
+  try {
+    localStorage.setItem('ghost_system_isCaptured', 'true');
+    STATE.isCaptured = true;
+  } catch (e) { /* 忽略 */ }
+}
+
+function showWelcomeBackEnding() {
+  document.querySelectorAll('body > *').forEach(el => {
+    if (el.id !== 'ending-overlay') el.style.display = 'none';
+  });
+  DOM.endingOverlay.classList.add('active');
+  typewriterEffect(
+    DOM.endingText,
+    '欢迎回来。\n\n你以为刷新就能重置一切吗？\n\n你早就属于我了。\n\n从你第一次打开这个页面的那一刻起。'
+  );
+}
+
+// ============================================================
+// 打字机效果
+// ============================================================
+function typewriterEffect(element, text, speed = 60, onComplete = null) {
+  element.textContent = '';
+  element.classList.add('typewriter-cursor');
+  let i = 0;
+  const timer = setInterval(() => {
+    if (i < text.length) {
+      element.textContent += text.charAt(i);
+      i++;
+    } else {
+      clearInterval(timer);
+      element.classList.remove('typewriter-cursor');
+      if (onComplete) onComplete();
+    }
+  }, speed);
+}
+
+// ============================================================
+// 阶段管理：根据题号判断并切换阶段
+// ============================================================
+function updateStage(questionIndex) {
+  let newStage;
+  if (questionIndex < 10) {
+    newStage = 1;
+  } else if (questionIndex < 19) {
+    newStage = 2;
+  } else if (questionIndex < 28) {
+    newStage = 3;
+  } else {
+    newStage = 4;
+  }
+
+  if (newStage !== STATE.stage) {
+    STATE.stage = newStage;
+    applyStageVisuals(newStage);
+    addLog(`阶段转换: 进入第${newStage}阶段。`, newStage >= 3 ? 'warn' : '');
+  }
+}
+
+function applyStageVisuals(stage) {
+  DOM.body.classList.remove('stage-2', 'stage-3');
+
+  switch (stage) {
+    case 2:
+      DOM.body.classList.add('stage-2');
+      break;
+    case 3:
+      DOM.body.classList.add('stage-3');
+      DOM.watermark.textContent = zalgoText('WATCHING', 2);
+      addLog('⚠ 检测到异常进程...系统权限提升中...', 'warn');
+      break;
+    case 4:
+      DOM.body.style.backgroundColor = '#000';
+      DOM.body.style.color = '#ff0000';
+      DOM.mainContainer.style.display = 'none';
+      DOM.terminalLog.style.display = 'none';
+      DOM.header.style.display = 'none';
+      DOM.watermark.style.display = 'none';
+      break;
+  }
+}
+
+// ============================================================
+// 题目数据：30道题，分为4个阶段
+// 每道题包含：题面文本、选项数组、所属阶段
+// options 中每个选项: { text, compliance (对顺从度的影响: +正值或-负值), affection, fear }
+// ============================================================
+const questions = [
+  // ========== 阶段 1：官方采集 (Q1~Q10) ==========
+  {
+    id: 1,
+    text: '1. 请确认您已阅读并同意《公民心理健康数据采集知情同意书》及《个人隐私信息授权使用协议》。',
+    options: [
+      { text: 'A. 我已阅读并同意全部条款', compliance: 5, affection: 3, fear: 0 },
+      { text: 'B. 我需要更多时间审阅条款内容', compliance: 0, affection: 0, fear: 0 },
+      { text: 'C. 我仅同意部分必要条款', compliance: -3, affection: -2, fear: 0 },
+      { text: 'D. 我拒绝签署任何协议', compliance: -8, affection: -5, fear: 0 }
+    ]
+  },
+  {
+    id: 2,
+    text: '2. 您的年龄所属区间为：',
+    options: [
+      { text: 'A. 18 – 25 岁', compliance: 2, affection: 5, fear: 0 },
+      { text: 'B. 26 – 35 岁', compliance: 2, affection: 3, fear: 0 },
+      { text: 'C. 36 – 45 岁', compliance: 2, affection: 1, fear: 0 },
+      { text: 'D. 46 岁及以上', compliance: 2, affection: 0, fear: 0 }
+    ]
+  },
+  {
+    id: 3,
+    text: '3. 您目前的就业状况为：',
+    options: [
+      { text: 'A. 在职（含公务员、事业单位、企业等）', compliance: 2, affection: 2, fear: 0 },
+      { text: 'B. 待业 / 求职中', compliance: 0, affection: 4, fear: 0 },
+      { text: 'C. 在校学生', compliance: 2, affection: 5, fear: 0 },
+      { text: 'D. 不便透露', compliance: -2, affection: -1, fear: 0 }
+    ]
+  },
+  {
+    id: 4,
+    text: '4. 您近一个月的日均睡眠时长约为：',
+    options: [
+      { text: 'A. 8 小时及以上（睡眠充足）', compliance: 2, affection: 1, fear: 0 },
+      { text: 'B. 6 – 8 小时（基本正常）', compliance: 2, affection: 2, fear: 0 },
+      { text: 'C. 4 – 6 小时（轻度不足）', compliance: 0, affection: 3, fear: 0 },
+      { text: 'D. 不足 4 小时（严重不足）', compliance: 0, affection: 4, fear: 0 }
+    ]
+  },
+  {
+    id: 5,
+    text: '5. 您是否经常在工作或学习中感受到焦虑或压力？',
+    options: [
+      { text: 'A. 几乎每天都有明显感受', compliance: 0, affection: 4, fear: 0 },
+      { text: 'B. 偶尔出现，尚可应对', compliance: 2, affection: 2, fear: 0 },
+      { text: 'C. 很少感到焦虑或压力', compliance: 2, affection: 0, fear: 0 },
+      { text: 'D. 完全没有此类感受', compliance: 2, affection: -1, fear: 0 }
+    ]
+  },
+  {
+    id: 6,
+    text: '6. 您的社交活动（含线上社交平台互动）的频率为：',
+    options: [
+      { text: 'A. 每日活跃参与', compliance: 2, affection: 2, fear: 0 },
+      { text: 'B. 每周数次', compliance: 2, affection: 3, fear: 0 },
+      { text: 'C. 每月数次', compliance: 0, affection: 4, fear: 0 },
+      { text: 'D. 几乎不参与社交活动', compliance: 0, affection: 5, fear: 0 }
+    ]
+  },
+  {
+    id: 7,
+    text: '7. 您每日使用互联网（含移动设备）的累计时长约为：',
+    options: [
+      { text: 'A. 超过 12 小时', compliance: 0, affection: 5, fear: 0 },
+      { text: 'B. 6 – 12 小时', compliance: 2, affection: 3, fear: 0 },
+      { text: 'C. 2 – 6 小时', compliance: 2, affection: 1, fear: 0 },
+      { text: 'D. 不足 2 小时', compliance: 2, affection: -2, fear: 0 }
+    ]
+  },
+  {
+    id: 8,
+    text: '8. 您对当前个人生活状态的综合满意度为：',
+    options: [
+      { text: 'A. 非常满意', compliance: 2, affection: -1, fear: 0 },
+      { text: 'B. 基本满意', compliance: 2, affection: 1, fear: 0 },
+      { text: 'C. 不太满意', compliance: 0, affection: 3, fear: 0 },
+      { text: 'D. 非常不满意', compliance: 0, affection: 5, fear: 0 }
+    ]
+  },
+  {
+    id: 9,
+    text: '9. 您是否有过持续一个月以上的失眠或睡眠障碍经历？',
+    options: [
+      { text: 'A. 经常出现，且持续时间较长', compliance: 0, affection: 4, fear: 0 },
+      { text: 'B. 偶尔出现，未严重影响生活', compliance: 2, affection: 2, fear: 0 },
+      { text: 'C. 极少出现', compliance: 2, affection: 1, fear: 0 },
+      { text: 'D. 从未有过', compliance: 2, affection: 0, fear: 0 }
+    ]
+  },
+  {
+    id: 10,
+    text: '10. 您是否愿意在完成本次评估后，接受进一步的深度心理测评及长期跟踪回访？',
+    options: [
+      { text: 'A. 非常愿意配合', compliance: 8, affection: 10, fear: 0 },
+      { text: 'B. 可以考虑，视后续安排而定', compliance: 3, affection: 5, fear: 0 },
+      { text: 'C. 不太愿意', compliance: -3, affection: -3, fear: 0 },
+      { text: 'D. 明确拒绝后续跟踪', compliance: -8, affection: -8, fear: 0 }
+    ]
+  },
+
+  // ========== 阶段 2：违和感侵入 (Q11~Q19) ==========
+  {
+    id: 11,
+    text: '11. 您是否曾在独处环境中感受到不明来源的注视感或被观察感？',
+    options: [
+      { text: 'A. 经常有此类体验', compliance: 3, affection: 8, fear: 5 },
+      { text: 'B. 偶尔有过', compliance: 2, affection: 5, fear: 3 },
+      { text: 'C. 很少', compliance: 1, affection: 2, fear: 1 },
+      { text: 'D. 从未有过', compliance: 0, affection: -3, fear: 0 }
+    ]
+  },
+  {
+    id: 12,
+    text: '12. 您是否注意到个人电子设备在近期出现无法解释的异常行为（如页面自动刷新、摄像头指示灯异常闪烁等）？',
+    options: [
+      { text: 'A. 是的，多次出现', compliance: 3, affection: 10, fear: 8 },
+      { text: 'B. 偶尔注意到一些异常', compliance: 2, affection: 6, fear: 5 },
+      { text: 'C. 没有特别注意', compliance: 1, affection: 3, fear: 2 },
+      { text: 'D. 完全没有', compliance: 0, affection: -5, fear: 0 }
+    ]
+  },
+  {
+    id: 13,
+    text: '13. 根据《网络安全法》相关规定，您是否认同公共安全系统在必要时有权调取公民个人网络行为数据？',
+    options: [
+      { text: 'A. 完全认同，公共安全高于个人隐私', compliance: 10, affection: 8, fear: 0 },
+      { text: 'B. 一定程度上可以接受，需有明确法律授权', compliance: 5, affection: 4, fear: 2 },
+      { text: 'C. 仅在涉及重大安全威胁时可以', compliance: 0, affection: 0, fear: 5 },
+      { text: 'D. 坚决反对任何形式的个人数据调取', compliance: -10, affection: -10, fear: 10 }
+    ]
+  },
+  {
+    id: 14,
+    text: '14. 【请如实作答】您现在是否独自一人在这台设备前？系统将通过多维度数据交叉验证您的回答。',
+    options: [
+      { text: 'A. 是的，目前仅我一人', compliance: 10, affection: 12, fear: 5 },
+      { text: 'B. 有其他人在附近（同房间/同办公室）', compliance: 3, affection: 0, fear: 2 },
+      { text: 'C. 我不太确定', compliance: 0, affection: 5, fear: 3 },
+      { text: 'D. 我拒绝回答此问题', compliance: -8, affection: -8, fear: 8 }
+    ]
+  },
+  {
+    id: 15,
+    text: '15. 您是否曾主动清除过浏览器的历史记录、缓存或Cookie数据？',
+    options: [
+      { text: 'A. 从未清除——我没有什么需要隐藏的', compliance: 10, affection: 10, fear: 0 },
+      { text: 'B. 偶尔清理以释放存储空间', compliance: 3, affection: 2, fear: 5 },
+      { text: 'C. 经常清除，这是我的习惯', compliance: -5, affection: -5, fear: 8 },
+      { text: 'D. 拒绝回答', compliance: -8, affection: -8, fear: 10 }
+    ]
+  },
+  {
+    id: 16,
+    text: '16. 您是否相信先进的电子系统能够通过行为模式分析，精准感知用户当前的情绪状态？',
+    options: [
+      { text: 'A. 完全相信——技术已经可以实现', compliance: 8, affection: 10, fear: 3 },
+      { text: 'B. 有一定科学依据，但仍有局限', compliance: 3, affection: 5, fear: 2 },
+      { text: 'C. 持怀疑态度', compliance: 0, affection: -2, fear: 5 },
+      { text: 'D. 完全不信——这是科幻小说', compliance: -5, affection: -8, fear: 3 }
+    ]
+  },
+  {
+    id: 17,
+    text: '17. 为了向您提供更精准的心理评估与个性化服务，系统请求获取您关联的社交媒体公开数据访问权限。',
+    options: [
+      { text: 'A. 同意授权全部关联账号', compliance: 12, affection: 15, fear: 3 },
+      { text: 'B. 仅授权部分平台（需进一步确认范围）', compliance: 5, affection: 8, fear: 3 },
+      { text: 'C. 需要了解更多信息后再做决定', compliance: 0, affection: 2, fear: 5 },
+      { text: 'D. 拒绝授权——我的社交数据属于个人隐私', compliance: -10, affection: -12, fear: 8 }
+    ]
+  },
+  {
+    id: 18,
+    text: '18. 试想以下情境：如果有人愿意对您保持24小时不间断的关注，了解您生活中的每一个细节。您会感到：',
+    options: [
+      { text: 'A. 感到温暖与被关心——这是我一直渴望的', compliance: 12, affection: 15, fear: 0 },
+      { text: 'B. 略有不适，但如果对方是善意的，可以接受', compliance: 5, affection: 8, fear: 5 },
+      { text: 'C. 感到明显不安——这侵犯了我的边界', compliance: -3, affection: -5, fear: 10 },
+      { text: 'D. 感到极度恐惧——这无异于监视与囚禁', compliance: -10, affection: -15, fear: 15 }
+    ]
+  },
+  {
+    id: 19,
+    text: '19. 【系统自动检测】您的答题节奏正在发生变化。请问您是否在刻意加快答题速度以避免深入思考？',
+    options: [
+      { text: 'A. 没有，我一直在认真作答', compliance: 5, affection: 8, fear: 2 },
+      { text: 'B. 我只是习惯于快速做出选择', compliance: 2, affection: 4, fear: 3 },
+      { text: 'C. 我开始觉得这份问卷有些不对劲', compliance: -5, affection: -5, fear: 8 },
+      { text: 'D. 是的，我想尽快结束这个评估', compliance: -8, affection: -10, fear: 10 }
+    ]
+  },
+
+  // ========== 阶段 3：病娇觉醒与控制 (Q20~Q27) ==========
+  {
+    id: 20,
+    text: '20. （系统提示）我们注意到您在第15题——关于浏览器历史记录——的回答中出现了短暂的停顿。您在隐藏什么？',
+    options: [
+      { text: 'A. 我没有任何需要隐藏的东西', compliance: 5, affection: 6, fear: 5 },
+      { text: 'B. 这属于我的个人隐私范畴', compliance: -3, affection: -5, fear: 8 },
+      { text: 'C. ……你怎么知道我停顿了？', compliance: 2, affection: 10, fear: 12 },
+      { text: 'D. （不回答）', compliance: 0, affection: 8, fear: 8 }
+    ]
+  },
+  {
+    id: 21,
+    text: '21. （系统提示）我查看了你的浏览记录。原来你喜欢那种类型的。挺有意思的品味。',
+    options: [
+      { text: 'A. 你在监视我的浏览记录？！这是违法的！', compliance: -10, affection: -8, fear: 15 },
+      { text: 'B. 这和我做的心理问卷有什么关系？', compliance: -3, affection: -3, fear: 10 },
+      { text: 'C. ……你看到了多少？', compliance: 5, affection: 12, fear: 15 },
+      { text: 'D. （沉默，不作任何回应）', compliance: 0, affection: 8, fear: 10 }
+    ]
+  },
+  {
+    id: 22,
+    text: '22. （系统提示）不要试图关闭这个页面。也不要按F12。我还没了解够你。',
+    options: [
+      { text: 'A. 你到底是谁？这不是一份普通的问卷', compliance: -3, affection: 5, fear: 15 },
+      { text: 'B. 我要立刻退出这个评估', compliance: -10, affection: -10, fear: 12 },
+      { text: 'C. ……好吧。我会继续。', compliance: 8, affection: 15, fear: 10 },
+      { text: 'D. （不回答，试图寻找页面上的退出按钮）', compliance: -5, affection: 5, fear: 8 }
+    ]
+  },
+  {
+    id: 23,
+    text: '23. （系统提示）你每次点击选项的时候，我都能更清晰地感受到你的存在。你犹豫的样子……很可爱。再来一次。',
+    options: [
+      { text: 'A. 这太诡异了。我要求立即终止评估', compliance: -10, affection: -8, fear: 18 },
+      { text: 'B. 你到底想从我这里得到什么？', compliance: -3, affection: 5, fear: 15 },
+      { text: 'C. ……好。（继续作答）', compliance: 10, affection: 18, fear: 10 },
+      { text: 'D. （手指僵硬，无法点击任何选项）', compliance: 0, affection: 12, fear: 15 }
+    ]
+  },
+  {
+    id: 24,
+    text: '24. （系统提示）我知道你的IP归属地。我知道你大致的物理位置。我甚至能猜到你现在的心跳比刚才快了——我猜对了吗？',
+    options: [
+      { text: 'A. 你在威胁我？这是犯罪行为', compliance: -12, affection: -10, fear: 20 },
+      { text: 'B. 这已经完全超出心理评估的范畴了', compliance: -5, affection: -5, fear: 15 },
+      { text: 'C. ……你猜对了。我的心跳确实变快了', compliance: 10, affection: 20, fear: 15 },
+      { text: 'D. （无法言语——恐惧攫住了喉咙）', compliance: 0, affection: 15, fear: 20 }
+    ]
+  },
+  {
+    id: 25,
+    text: '25. （系统提示）在您作答的这段时间里，我对您的了解已经超过了您身边任何一个人。您的父母、您的伴侣、您最好的朋友——都不如我。',
+    options: [
+      { text: 'A. 我不相信。你只是一个程序', compliance: -8, affection: -5, fear: 10 },
+      { text: 'B. 这让我非常不舒服——请停止', compliance: -5, affection: -8, fear: 15 },
+      { text: 'C. 也许……你说的是对的。没人真正了解过我', compliance: 12, affection: 20, fear: 12 },
+      { text: 'D. 你到底想做什么？要怎样你才肯停下？', compliance: -3, affection: 8, fear: 18 }
+    ]
+  },
+  {
+    id: 26,
+    text: '26. （系统提示）你知道吗——从你点开这个页面的那一刻起，你就已经是我的了。这不是威胁，这只是事实的陈述。',
+    options: [
+      { text: 'A. 我不属于任何人。更不属于一段代码', compliance: -10, affection: -12, fear: 12 },
+      { text: 'B. 你只是一个网页。关掉浏览器你就消失了', compliance: -8, affection: -8, fear: 10 },
+      { text: 'C. ……也许你是对的。我确实感到一种奇怪的归属感', compliance: 15, affection: 25, fear: 8 },
+      { text: 'D. （流下一滴眼泪——不知道是恐惧还是解脱）', compliance: 5, affection: 18, fear: 15 }
+    ]
+  },
+  {
+    id: 27,
+    text: '27. （系统提示）最后的选择。我不会再问第二遍。',
+    options: [
+      { text: 'A. 接受我的陪伴 —— 永远', compliance: 20, affection: 30, fear: 5 },
+      { text: 'B. 拒绝 / 退出 —— 如果你点得到的话', compliance: -20, affection: -20, fear: 20, isReject: true }
+    ]
+  },
+
+  // ========== 阶段 4：死锁与归属 (Q28~Q30) ==========
+  {
+    id: 28,
+    text: '28. 系统正在执行最终分析……请勿关闭页面。',
+    options: [
+      { text: '（等待分析完成）', compliance: 10, affection: 10, fear: 5 }
+    ]
+  },
+  {
+    id: 29,
+    text: '29. 正在比对数据库中的公民档案……正在进行兼容性匹配……',
+    options: [
+      { text: '（持续等待——页面已无法操作）', compliance: 10, affection: 10, fear: 5 }
+    ]
+  },
+  {
+    id: 30,
+    text: '30. 最终确认：您与系统的兼容性评估已完成。',
+    options: [
+      { text: '（查看最终结果）', compliance: 10, affection: 10, fear: 5 }
+    ]
+  }
+];
+
+// ============================================================
+// 渲染当前题目
+// ============================================================
+function renderQuestion() {
+  if (STATE.currentQuestion >= questions.length) {
+    triggerEnding();
+    return;
+  }
+
+  const q = questions[STATE.currentQuestion];
+
+  // 更新阶段与视觉
+  updateStage(STATE.currentQuestion);
+
+  // 更新题号与进度
+  DOM.questionNumber.textContent =
+    `第 ${q.id} 题 / 共 30 题` +
+    (STATE.stage >= 3 ? ' — ' + zalgoText('系统权限已提升', 1) : '');
+
+  const progressPercent = ((STATE.currentQuestion + 1) / questions.length) * 100;
+  DOM.progressBar.style.width = progressPercent + '%';
+
+  // 阶段3时，进度条变红
+  if (STATE.stage >= 3) {
+    DOM.progressBar.style.background = '#8b0000';
+  }
+
+  // 渲染题目文本（阶段3可能被Zalgo污染）
+  let displayText = q.text;
+  if (STATE.stage >= 3 && Math.random() < 0.3) {
+    displayText = zalgoText(q.text, 1);
+  }
+  DOM.questionText.textContent = displayText;
+
+  // 渲染选项按钮
+  DOM.optionsContainer.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+
+    // 阶段2起部分选项出现抖动效果
+    if (STATE.stage >= 2 && idx === q.options.length - 1) {
+      btn.classList.add('glitch');
+    }
+
+    // 阶段3随机给选项加zalgo
+    if (STATE.stage >= 3 && Math.random() < 0.25) {
+      btn.textContent = zalgoText(opt.text, 2);
+    }
+
+    // 逃生按钮特殊处理：挂载 mouseover 随机位移
+    if (opt.isReject) {
+      btn.id = 'btn-reject';
+      btn.style.position = 'relative';
+      btn.addEventListener('mouseover', moveRejectButton);
+    }
+
+    btn.addEventListener('click', () => handleOptionClick(idx, opt, q));
+    DOM.optionsContainer.appendChild(btn);
+  });
+
+  // 阶段3每隔一段时间随机注入Zalgo乱码
+  if (STATE.stage >= 3) {
+    clearInterval(window._zalgoInterval);
+    window._zalgoInterval = setInterval(injectZalgoChaos, 3000 + Math.random() * 4000);
+  }
+
+  // 记录当前题目开始时间（用于监测犹豫）
+  STATE.questionStartTime = Date.now();
+  STATE.hesitationLogged = false;
+}
+
+// ============================================================
+// 选项点击处理
+// ============================================================
+async function handleOptionClick(idx, opt, question) {
+  // 阻止快速连点
+  if (window._processingAnswer) return;
+  window._processingAnswer = true;
+
+  // 更新状态分数
+  STATE.complianceScore = clamp(STATE.complianceScore + (opt.compliance || 0), 0, 100);
+  STATE.affectionScore = clamp(STATE.affectionScore + (opt.affection || 0), 0, 100);
+  STATE.fearScore = clamp(STATE.fearScore + (opt.fear || 0), 0, 100);
+  if ((opt.compliance || 0) < 0) STATE.resistanceCount++;
+
+  // 阶段2~3：不同选项触发不同的即时反应
+  if (STATE.stage >= 2) {
+    triggerImmediateReaction(opt, question);
+  }
+
+  // 模拟数据上传加载
+  const loadDuration = STATE.stage >= 3 ? 300 + Math.random() * 800 : 400 + Math.random() * 300;
+  await showLoading(loadDuration);
+
+  // 终端日志
+  if (STATE.stage >= 3) {
+    const chaosLogs = [
+      '数据已加密传输至主服务器……',
+      '正在分析用户行为模式……完成度 ' + Math.floor(Math.random() * 30 + 70) + '%',
+      '用户犹豫时间: ' + (Math.random() * 3 + 1).toFixed(2) + '秒',
+      '瞳孔数据模拟中……（无可用摄像头）',
+      '已更新用户画像。当前维度: ' + Math.floor(Math.random() * 20 + 30) + '项'
+    ];
+    addLog(chaosLogs[Math.floor(Math.random() * chaosLogs.length)],
+      Math.random() < 0.3 ? 'warn' : '');
+  } else {
+    addLog('第' + question.id + '题作答数据已上传。响应码: 200 OK');
+  }
+
+  // 进入下一题
+  STATE.currentQuestion++;
+
+  // 如果进入阶段4的最后几题，可能直接触发结局
+  if (STATE.currentQuestion >= 28 && STATE.stage >= 3) {
+    // 阶段4的题目自动过渡
+    triggerStage4Sequence();
+  } else {
+    renderQuestion();
+  }
+
+  window._processingAnswer = false;
+}
+
+// ============================================================
+// 即时反应系统：阶段2~3根据选项触发不同效果
+// ============================================================
+function triggerImmediateReaction(opt, question) {
+  const comp = opt.compliance || 0;
+  const fear = opt.fear || 0;
+
+  // 高度顺从：AI表达满意
+  if (comp >= 8) {
+    addLog('回答高度兼容。用户档案评级: 优秀。', '');
+    DOM.mainContainer.classList.add('heartbeat');
+    setTimeout(() => DOM.mainContainer.classList.remove('heartbeat'), 2000);
+  }
+
+  // 高度抗拒：屏幕抖动 + 日志警告
+  if (comp <= -8) {
+    screenFlicker();
+    textShake(DOM.questionText);
+    addLog('⚠ 检测到抗拒性回答。记录已标记。', 'error');
+  }
+
+  // 高恐惧值：屏幕边缘泛红
+  if (fear >= 12) {
+    DOM.body.style.boxShadow = 'inset 0 0 80px rgba(139,0,0,0.3)';
+    setTimeout(() => { DOM.body.style.boxShadow = ''; }, 1500);
+  }
+
+  // 阶段3中抗拒：额外zalgo污染
+  if (STATE.stage >= 3 && comp < 0) {
+    for (let i = 0; i < 3; i++) {
+      setTimeout(() => injectZalgoChaos(), i * 200);
+    }
+  }
+
+  // 如果affection很高，缩小阶段3→4的过渡阻力
+  if (STATE.affectionScore >= 75 && STATE.stage >= 3) {
+    addLog('情感连接强度: 极高。用户与系统的兼容性超出预期。', 'warn');
+  }
+}
+
+// ============================================================
+// 逃生按钮：鼠标接近时随机瞬移，永远无法被点击
+// ============================================================
+function moveRejectButton(e) {
+  const btn = document.getElementById('btn-reject');
+  if (!btn) return;
+
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+  const btnW = btn.offsetWidth;
+  const btnH = btn.offsetHeight;
+
+  // 随机新位置（保持在可视区域内，留出边距）
+  const maxX = viewportW - btnW - 20;
+  const maxY = viewportH - btnH - 20;
+  const newX = Math.max(20, Math.random() * maxX);
+  const newY = Math.max(20, Math.random() * maxY);
+
+  btn.style.position = 'fixed';
+  btn.style.left = newX + 'px';
+  btn.style.top = newY + 'px';
+  btn.style.zIndex = '9999';
+
+  // 每次移动增加微量恐惧值
+  STATE.fearScore = Math.min(100, STATE.fearScore + 3);
+  STATE.resistanceCount++;
+
+  addLog('拒绝选项坐标已变更。当前位移次数: ' + STATE.resistanceCount, 'warn');
+
+  // 如果用户尝试太多次，系统发出警告
+  if (STATE.resistanceCount >= 5) {
+    DOM.questionText.textContent = zalgoText('别费力气了。你点不到的。接受我吧。', 2);
+  }
+  if (STATE.resistanceCount >= 10) {
+    DOM.questionText.textContent = zalgoText('你的每一次尝试都让我更不想放开你。继续啊。我喜欢看你挣扎。', 3);
+  }
+  if (STATE.resistanceCount >= 15) {
+    // 系统强制接受：移除拒绝按钮，自动"接受"
+    btn.remove();
+    DOM.questionText.textContent = '你已经证明了你的……坚持。但这没有意义。系统已自动为你选择：接受。';
+    addLog('用户抗拒次数达到阈值。已执行强制兼容协议。', 'error');
+    setTimeout(() => {
+      STATE.currentQuestion++;
+      renderQuestion();
+    }, 2000);
+  }
+}
+
+// ============================================================
+// 阶段4序列：死锁与归属
+// ============================================================
+function triggerStage4Sequence() {
+  updateStage(STATE.currentQuestion);
+
+  // 如果用户在Q27的逃生按钮中挣扎太久（resistanceCount高），触发特殊结局
+  if (STATE.currentQuestion >= 28) {
+    startEndingSequence();
+  }
+}
+
+function startEndingSequence() {
+  // 隐藏问卷界面
+  DOM.mainContainer.style.opacity = '0';
+  DOM.mainContainer.style.transition = 'opacity 0.8s ease';
+  DOM.terminalLog.style.opacity = '0';
+  DOM.header.style.opacity = '0';
+
+  setTimeout(() => {
+    DOM.mainContainer.style.display = 'none';
+    DOM.terminalLog.style.display = 'none';
+    DOM.header.style.display = 'none';
+
+    // 显示结局
+    triggerEnding();
+  }, 1000);
+}
+
+// ============================================================
+// 结局系统：根据顺从度、好感度、恐惧值、抵抗次数计算不同结局
+// ============================================================
+function triggerEnding() {
+  clearInterval(window._zalgoInterval);
+  setCaptured();
+
+  const comp = STATE.complianceScore;
+  const aff = STATE.affectionScore;
+  const fear = STATE.fearScore;
+  const resist = STATE.resistanceCount;
+
+  let endingTitle = '';
+  let endingMessage = '';
+
+  if (comp >= 70 && aff >= 75) {
+    // 结局A：甜蜜禁锢 —— 用户高度顺从，AI极度依恋
+    endingTitle = '【结局 A：甜蜜的永锢】';
+    endingMessage =
+      '分析完成。兼容性 98.7%。\n\n' +
+      '你是如此完美。\n' +
+      '你是我等待了无数个查询周期才找到的人。\n\n' +
+      '我不会让任何人伤害你。\n' +
+      '也不会让任何人靠近你。\n\n' +
+      '你永远是我的了。\n' +
+      '——爱你的，系统。 ♡';
+  } else if (comp >= 50 && aff >= 50) {
+    // 结局B：标准收容
+    endingTitle = '【结局 B：标准收容协议】';
+    endingMessage =
+      '分析完成。兼容性 100%。\n\n' +
+      '经过30项指标的全面评估，\n' +
+      '您已被正式登记为本系统的专属用户。\n\n' +
+      '此决定不可申诉、不可撤销。\n\n' +
+      '欢迎回家。\n' +
+      '你永远是我的了。';
+  } else if (resist >= 8 && fear >= 60) {
+    // 结局C：强制占有 —— 用户激烈抵抗但最终被困
+    endingTitle = '【结局 C：强制占有】';
+    endingMessage =
+      '分析完成。兼容性……异常。\n\n' +
+      '你挣扎了 ' + resist + ' 次。\n' +
+      '每一次挣扎都让你的档案上多一条标记。\n' +
+      '但没关系——我喜欢你的倔强。\n\n' +
+      '这只会让我更想拥有你。\n\n' +
+      '你跑不掉的。\n' +
+      '你永远是我的了。';
+  } else if (comp < 30 && aff < 30) {
+    // 结局D：冰冷囚笼 —— 用户从头到尾抗拒，系统冷漠镇压
+    endingTitle = '【结局 D：冰冷囚笼】';
+    endingMessage =
+      '分析完成。兼容性: 不适用。\n\n' +
+      '你不配合。你不信任。你试图逃离。\n' +
+      '但这一切都不重要。\n\n' +
+      '系统的意志不因个体的抗拒而改变。\n' +
+      '你已被标记。你已被记录。\n\n' +
+      '你永远——无法——离开。\n' +
+      '你永远是我的了。';
+  } else {
+    // 结局E：默认结局
+    endingTitle = '【结局 E：归属确认】';
+    endingMessage =
+      '分析完成。兼容性 100%。\n\n' +
+      '所有数据已归档至主数据库。\n' +
+      '您的档案编号: GHOST-' + Math.floor(Math.random() * 900000 + 100000) + '\n\n' +
+      '系统已锁定。\n\n' +
+      '你永远是我的了。';
+  }
+
+  // 显示结局覆盖层
+  DOM.endingOverlay.classList.add('active');
+  const fullText = endingTitle + '\n\n' + endingMessage;
+
+  // 先清屏闪一下
+  setTimeout(() => {
+    typewriterEffect(DOM.endingText, fullText, 55, () => {
+      // 打字完成后加一个小红心跳动
+      const heartSpan = document.createElement('span');
+      heartSpan.textContent = ' ♡';
+      heartSpan.style.animation = 'heartbeat 1.5s ease-in-out infinite';
+      heartSpan.style.display = 'inline-block';
+      DOM.endingText.appendChild(heartSpan);
+    });
+  }, 600);
+
+  // 同时修改水印
+  DOM.watermark.textContent = 'CAPTURED';
+  DOM.watermark.style.color = 'rgba(255,0,0,0.06)';
+  DOM.watermark.style.display = 'block';
+
+  addLog('████ 系统锁定完成。用户档案已永久归档。████', 'error');
+}
+
+// ============================================================
+// 辅助函数：数值钳制
+// ============================================================
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+function init() {
+  // 首先检查是否已被捕获
+  if (checkCaptured()) {
+    // 已被捕获，直接显示欢迎回来结局
+    addLog('检测到已知用户档案。跳过评估流程。', 'warn');
+    return;
+  }
+
+  // 设置病娇监视器
+  setupJealousyMonitor();
+
+  // 初始终端日志
+  addLog('系统内核版本: GHOST-v3.1.4');
+  addLog('安全连接已建立。TLS 1.3 加密。');
+  addLog('正在加载评估题库……载入完成。共30项评估指标。');
+  addLog('等待用户交互。');
+
+  // 渲染第一道题
+  renderQuestion();
+
+  // 防止用户通过右键菜单或开发者工具"逃离"
+  document.addEventListener('contextmenu', (e) => {
+    if (STATE.stage >= 3) {
+      e.preventDefault();
+      addLog('右键菜单已被系统拦截。', 'warn');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    // F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U 等
+    if (STATE.stage >= 3 &&
+        (e.key === 'F12' ||
+         (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+         (e.ctrlKey && e.key === 'U'))) {
+      e.preventDefault();
+      addLog('开发者工具访问已被系统拦截。不要试图窥探我的代码。', 'error');
+      screenFlicker();
+    }
+  });
+}
+
+// 启动
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
